@@ -7,6 +7,12 @@ Route::get('/', function () {
     return view('welcome');
 });
 
+Route::get('/delegados', function () {
+    return view('delegados.dashboard');
+})->name('delegados.dashboard');
+
+
+
 
 Route::get('/pdf-prueba', function () {
 
