@@ -1,22 +1,17 @@
 <?php
 
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Str;
 use Livewire\Attributes\Title;
 use Livewire\Component;
-use Illuminate\Support\Facades\Auth;
-use Illuminate\Validation\ValidationException;
 
 new #[Title('Ingrese con sus credenciales')] class extends Component
 {
     public bool $esAdmin = false;
     public string $email = '';
     public string $password = '';
-
-    public function cambiarVista(): void
-    {
-        $this->esAdmin = !$this->esAdmin;
-        $this->reset('password');
-        $this->resetValidation();
-    }
+    public string $mensajeError = '';
 
     public function entrar(): void
     {
@@ -29,23 +24,35 @@ new #[Title('Ingrese con sus credenciales')] class extends Component
             'password.required' => $this->esAdmin ? 'Escribe tu contraseña.' : 'Escribe tu código.',
         ]);
 
-        if (! Auth::attempt($credenciales)) {
-            $this->reset('password');
+        // Un contador por cada combinación de correo e IP
+        $llave = 'login|' . Str::lower($this->email) . '|' . request()->ip();
 
-            // throw ValidationException::withMessages([
-            //     'email' => 'Los datos de acceso no son correctos.',
-            // ]);
-            $this->dispatch('abrir-modal-error', [
-                'titulo' => 'Error de acceso',
-                'mensaje' => 'Los datos de acceso no son correctos.',
-            ]);
+        if (RateLimiter::tooManyAttempts($llave, 5)) {
+            $segundos = RateLimiter::availableIn($llave);
+            $this->mostrarError("Hiciste demasiados intentos. Espera {$segundos} segundos y vuelve a intentar.");
 
             return;
         }
 
+        if (! Auth::attempt($credenciales)) {
+            // Suma un fallo; el contador dura 60 segundos
+            RateLimiter::increment($llave, 60);
+            $this->mostrarError('Los datos de acceso no son correctos. Verifica tu correo y tu código o contraseña.');
+
+            return;
+        }
+
+        RateLimiter::clear($llave);
         session()->regenerate();
 
         $this->redirectIntended('/admin');
+    }
+
+    private function mostrarError(string $mensaje): void
+    {
+        $this->reset('password');
+        $this->mensajeError = $mensaje;
+        $this->dispatch('abrir-modal-error');
     }
 };
 ?>
@@ -156,14 +163,13 @@ new #[Title('Ingrese con sus credenciales')] class extends Component
                 </flux:heading>
 
                 <flux:text class="text-gray-800">
-                    Los datos de acceso no son correctos.
-                    Verifica tu correo y tu código o contraseña.
+                    <span wire:text="mensajeError"></span>
                 </flux:text>
             </div>
 
             <div class="flex justify-center">
                 <flux:modal.close>
-                    <flux:button variant="primary" color="danger">
+                    <flux:button variant="primary">
                         Entendido
                     </flux:button>
                 </flux:modal.close>

@@ -36,6 +36,9 @@
     --color-brand-2: #E4600B;
     --radius-card: 1.25rem;
   
-  
+    /* Color de acento de Flux */
+    --color-accent: #e4600b;
+    --color-accent-content: #c95207;
+    --color-accent-foreground: #ffffff;  
 
 }
