@@ -3,9 +3,8 @@
 use Illuminate\Support\Facades\Route;
 use Barryvdh\DomPDF\Facade\Pdf;
 
-Route::get('/', function () {
-    return view('welcome');
-});
+Route::redirect('/', '/login');
+Route::livewire('/login', 'pages::auth.login')->name('login');
 
 Route::get('/delegados', function () {
     return view('delegados.dashboard');
@@ -51,3 +50,5 @@ Route::get('/pdf-prueba', function () {
     return $pdf->stream('mi-documento.pdf');
 
 });
+
+// Route::livewire('/login', 'pages::auth.login')->name('login');

@@ -1,58 +1,94 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# SIES2027
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Sistema para el registro y la consulta de delegados y agremiados del SNTE, Sección 56.
 
-## About Laravel
+## Tecnologías
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+- Laravel 13 (PHP 8.3)
+- Filament 5 (panel `/admin`)
+- Livewire 4 y Flux UI
+- Tailwind CSS 4
+- Spatie Laravel Permission
+- DomPDF y Laravel Excel
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+## Instalación local (Laragon y PowerShell)
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
-
-## Learning Laravel
-
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
-
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
-
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
-
-## Agentic Development
-
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
-
-```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
+```powershell
+composer install
+npm install
+Copy-Item .env.example .env
+php artisan key:generate
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+Configura en `.env` la base de datos y `APP_URL`. Después:
 
-## Contributing
+```powershell
+php artisan migrate
+php artisan db:seed --class=RolesSeeder
+npm run dev
+```
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+Para crear el primer administrador, abre `php artisan tinker` y ejecuta:
 
-## Code of Conduct
+```php
+$u = App\Models\User::create(['name' => 'Administrador', 'email' => 'tu@correo.mx', 'password' => 'una-clave-segura']);
+$u->assignRole('admin');
+```
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+## Roles y accesos
 
-## Security Vulnerabilities
+| Rol | Acceso | Estado |
+|---|---|---|
+| `admin` | `/admin`, control total | Disponible |
+| `supervisor` | `/admin`, solo lectura por región | Falta limitar permisos antes de crear usuarios |
+| `coordinador` | `/portal/coordinador` | Pendiente |
+| `delegado` | `/portal/delegado` | Pendiente |
+| `agremiado` | `/mi-perfil` | Pendiente |
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+## Avance
 
-## License
+### Hecho
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+- Tablas de permisos y cinco roles (`RolesSeeder`).
+- Acceso al panel permitido solo a `admin` y `supervisor`.
+- Login único en `/login` (componente Livewire `pages::auth.login`).
+- `/` redirige a `/login`; el panel de Filament usa ese mismo login.
+- Vista que cambia en el navegador entre delegados (correo y código) y administración (correo y contraseña).
+- Validación de campos, mensajes en español y regeneración de sesión al entrar.
+
+### Plan
+
+1. Login único: falta el límite de intentos.
+2. Redirección por rol y portales con rutas protegidas.
+3. Recurso Delegados en Filament, reenvío de código y correo.
+4. Regiones, delegaciones y periodos.
+5. Agremiados, importación y exportación.
+
+### Pendientes de limpieza
+
+- Quitar la ruta pública `/pdf-prueba`.
+- Proteger `/delegados`.
+- Eliminar duplicados en `app.css` y la fuente sobrante en `vite.config.js`.
+- Usar el naranja como color primario de Filament.
+
+## Login único
+
+Se quitó `->login()` de `app/Providers/Filament/AdminPanelProvider.php`. Con esto, Filament ya no registra `/admin/login` y todos los usuarios entran por `/login`.
+
+### Cómo funciona
+
+1. Un visitante intenta entrar a `/admin`.
+2. El panel no tiene URL de login propia, así que Laravel usa la ruta llamada `login`.
+3. Esa ruta, definida en `routes/web.php`, muestra el componente `pages::auth.login`:
+
+   `Route::livewire('/login', 'pages::auth.login')->name('login');`
+
+4. Al iniciar sesión, el usuario va a la página que intentaba visitar o, si no había ninguna, a `/admin`.
+
+### A considerar
+
+- No quites `->name('login')`: sin una ruta con ese nombre, `/admin` responde con error 500 a los visitantes.
+- Iniciar sesión no da acceso al panel. `canAccessPanel()`, en el modelo `User`, solo permite los roles `admin` y `supervisor`; los demás reciben un 403.
+- Al cerrar sesión en el panel, Filament manda a `/admin`, que a su vez redirige a `/login`.
+
+
