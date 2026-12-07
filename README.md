@@ -41,8 +41,8 @@ $u->assignRole('admin');
 |---|---|---|
 | `admin` | `/admin`, control total | Disponible |
 | `supervisor` | `/admin`, solo lectura por región | Falta limitar permisos antes de crear usuarios |
-| `coordinador` | `/portal/coordinador` | Pendiente |
-| `delegado` | `/portal/delegado` | Pendiente |
+| `coordinador` | `/portal/coordinador` | Portal vacío protegido por rol |
+| `delegado` | `/portal/delegado` | Portal vacío protegido por rol |
 | `agremiado` | `/mi-perfil` | Pendiente |
 
 ## Avance
@@ -51,23 +51,21 @@ $u->assignRole('admin');
 
 - Tablas de permisos y cinco roles (`RolesSeeder`).
 - Acceso al panel permitido solo a `admin` y `supervisor`.
-- Login único en `/login` (componente Livewire `pages::auth.login`).
-- `/` redirige a `/login`; el panel de Filament usa ese mismo login.
-- Vista que cambia en el navegador entre delegados (correo y código) y administración (correo y contraseña).
-- Validación de campos, mensajes en español y regeneración de sesión al entrar.
+- **Paso 1. Login único** en `/login` (componente Livewire `pages::auth.login`), con validación, mensajes en español, ventana de error y límite de 5 intentos fallidos por correo e IP (espera de 60 segundos).
+- **Paso 2. Redirección por rol y portales:**
+  - Portales `/portal/delegado` y `/portal/coordinador`, protegidos con `auth` y `role:...`.
+  - `User::rutaInicio()` decide el inicio de cada rol (prioridad: delegado, admin/supervisor, coordinador).
+  - Un usuario sin rol con acceso recibe un aviso y se cierra su sesión.
+  - Cierre de sesión (`POST /logout`) y `/login` solo para visitantes.
 
 ### Plan
 
-1. Login único: falta el límite de intentos.
-2. Redirección por rol y portales con rutas protegidas.
 3. Recurso Delegados en Filament, reenvío de código y correo.
 4. Regiones, delegaciones y periodos.
 5. Agremiados, importación y exportación.
 
 ### Pendientes de limpieza
 
-- Quitar la ruta pública `/pdf-prueba`.
-- Proteger `/delegados`.
 - Eliminar duplicados en `app.css` y la fuente sobrante en `vite.config.js`.
 - Usar el naranja como color primario de Filament.
 
@@ -83,12 +81,22 @@ Se quitó `->login()` de `app/Providers/Filament/AdminPanelProvider.php`. Con es
 
    `Route::livewire('/login', 'pages::auth.login')->name('login');`
 
-4. Al iniciar sesión, el usuario va a la página que intentaba visitar o, si no había ninguna, a `/admin`.
+4. Al iniciar sesión, el usuario va al inicio de su rol (`User::rutaInicio()`), sin importar la página que intentaba visitar.
 
 ### A considerar
 
 - No quites `->name('login')`: sin una ruta con ese nombre, `/admin` responde con error 500 a los visitantes.
 - Iniciar sesión no da acceso al panel. `canAccessPanel()`, en el modelo `User`, solo permite los roles `admin` y `supervisor`; los demás reciben un 403.
 - Al cerrar sesión en el panel, Filament manda a `/admin`, que a su vez redirige a `/login`.
+
+## Roles y protección
+
+Se revisa en tres momentos:
+
+1. **Al entrar:** `entrar()` valida credenciales y límite de intentos, y pregunta a `rutaInicio()` a dónde ir.
+2. **Al abrir una página:** `auth` y `role:...` en `routes/web.php`; `canAccessPanel()` para `/admin`.
+3. **En cada acción de Livewire:** `AppServiceProvider` registra `RoleMiddleware` como persistente, para que quitar un rol surta efecto sin recargar.
+
+El alias `role` y la redirección de quien ya tiene sesión (`redirectUsersTo`) están en `bootstrap/app.php`.
 
 

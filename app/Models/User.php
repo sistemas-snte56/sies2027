@@ -35,6 +35,19 @@ class User extends Authenticatable implements FilamentUser
         ];
     }
 
+/**
+ * Página de inicio según el rol. El orden define la prioridad.
+ */
+public function rutaInicio(): ?string
+{
+    return match (true) {
+        $this->hasRole('delegado') => route('portal.delegado'),
+        $this->hasAnyRole(['admin', 'supervisor']) => route('filament.admin.pages.dashboard'),
+        $this->hasRole('coordinador') => route('portal.coordinador'),
+        default => null,
+    };
+}    
+
     /**
      * Quien puede entrar al pael de Filamente (/admin)
      */

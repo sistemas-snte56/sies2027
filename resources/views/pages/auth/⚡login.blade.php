@@ -43,9 +43,20 @@ new #[Title('Ingrese con sus credenciales')] class extends Component
         }
 
         RateLimiter::clear($llave);
-        session()->regenerate();
 
-        $this->redirectIntended('/admin');
+        $destino = Auth::user()->rutaInicio();
+
+        if ($destino === null) {
+            Auth::logout();
+            $this->mostrarError('Tu cuenta todavía no tiene un acceso asignado. Comunícate con un administración.');
+
+            return;
+        }
+
+        session()->regenerate();
+        session()->forget('url.intended');
+
+        $this->redirect($destino);
     }
 
     private function mostrarError(string $mensaje): void
