@@ -42,7 +42,6 @@ $u->assignRole('admin');
 | `admin` | `/admin`, control total | Disponible |
 | `supervisor` | `/admin`, solo lectura por región | Falta limitar permisos antes de crear usuarios |
 | `coordinador` | `/portal/coordinador` | Portal vacío protegido por rol |
-| `delegado` | `/portal/delegado` | Portal vacío protegido por rol |
 | `agremiado` | `/mi-perfil` | Pendiente |
 
 ## Avance
