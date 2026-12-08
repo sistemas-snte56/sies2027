@@ -15,7 +15,7 @@ Tu código único de acceso es:
 Entrar al portal
 </x-mail::button>
 
-Si tienes problemas para ingresar, comunícate con el administración.
+Si tienes problemas para ingresar, comunícate con el administrador.
 
 Saludos,<br>
 {{ config('app.name') }}

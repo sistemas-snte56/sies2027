@@ -1,33 +1,4 @@
 <?php
-/*
-    namespace App\Filament\Resources\Delegados\Pages;
-
-use App\Filament\Resources\Delegados\DelegadoResource;
-use App\Mail\CodigoAccesoDelegado;
-use Filament\Notifications\Notification;
-use Filament\Resources\Pages\CreateRecord;
-use Illuminate\Support\Facades\Mail;
-use Illuminate\Support\Str;
-
-    class CreateDelegado extends CreateRecord
-    {
-        protected static string $resource = DelegadoResource::class;
-
-        protected function mutateFormDataBeforeCreate(array $data): array
-        {
-            // Contraseña temporal: en la parte 3.2 se reemplaza por el código de acceso
-            $data['password'] = Str::random(32);
-
-            return $data;
-        }
-
-        protected function afterCreate(): void
-        {
-            $this->record->assignRole('delegado');
-        }    
-    }
-*/
-
 namespace App\Filament\Resources\Delegados\Pages;
 
 use App\Filament\Resources\Delegados\DelegadoResource;
@@ -36,6 +7,7 @@ use Filament\Resources\Pages\CreateRecord;
 
 use App\Mail\CodigoAccesoDelegado;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\HtmlString;
 
 class CreateDelegado extends CreateRecord
 {
@@ -58,17 +30,28 @@ class CreateDelegado extends CreateRecord
     {
         $this->record->assignRole('delegado');
 
-        // Enviamos el correo a Mailpit antes de que se pierda $this->codigoAcceso
-        Mail::to($this->record->email)->send(
-            new CodigoAccesoDelegado($this->record->name, $this->codigoAcceso)
-        );        
-
+        // Primero se muestra el código: si el correo falla, no se pierde
         Notification::make()
             ->title('Delegado creado correctamente')
-            ->body("Código de acceso único: **{$this->codigoAcceso}**. Cópialo ahora, no se volverá a mostrar.")
+            ->body(new HtmlString("Código de acceso único: <strong>{$this->codigoAcceso}</strong>. Cópialo ahora, no se volverá a mostrar."))
             ->success()
             ->persistent()
             ->send();
+
+        try {
+            Mail::to($this->record->email)->send(
+                new CodigoAccesoDelegado($this->record->name, $this->codigoAcceso)
+            );
+        } catch (\Throwable $e) {
+            report($e);
+
+            Notification::make()
+                ->title('No se pudo enviar el correo')
+                ->body('El delegado se creó, pero el correo falló. Entrega el código manualmente.')
+                ->warning()
+                ->persistent()
+                ->send();
+        }
     }
 
     // 4. Generador del código de 5 caracteres (estilo K7M2X)

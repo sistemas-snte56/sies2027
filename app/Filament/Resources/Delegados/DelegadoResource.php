@@ -21,7 +21,7 @@ class DelegadoResource extends Resource
 
     protected static ?string $modelLabel = 'delegado';
 
-    protected static ?string $modelPluralLabel = 'delegados';
+    protected static ?string $pluralModelLabel = 'delegados';
 
     // protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedUserGroup;
