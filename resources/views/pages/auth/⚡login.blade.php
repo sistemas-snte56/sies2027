@@ -34,6 +34,11 @@ new #[Title('Ingrese con sus credenciales')] class extends Component
             return;
         }
 
+        // Si no está en modo administrador, normalizamos el código a mayúsculas y quitamos espacios
+        if (! $this->esAdmin) {
+            $credenciales['password'] = Str::upper(trim($credenciales['password']));
+        }        
+
         if (! Auth::attempt($credenciales)) {
             // Suma un fallo; el contador dura 60 segundos
             RateLimiter::increment($llave, 60);
@@ -125,10 +130,21 @@ new #[Title('Ingrese con sus credenciales')] class extends Component
                         <span wire:show="!esAdmin">Código</span>
                         <span wire:show="esAdmin" wire:cloak>Contraseña</span>
                     </label>
-                    <input id="password" type="password" wire:model="password" autocomplete="current-password"
-                        class="w-full h-11 px-3 text-base rounded-lg border border-carbon/20 focus:border-naranja-500 focus:ring-1 focus:ring-naranja-500 outline-none transition">
-                    <p wire:show="$errors.has('password')" wire:text="$errors.first('password')" wire:cloak
-                        class="text-sm text-red-600"></p>
+
+                    <input id="password"
+                        x-bind:type="$wire.esAdmin ? 'password' : 'text'"
+                        x-bind:maxlength="$wire.esAdmin ? null : 5"
+                        x-bind:class="!$wire.esAdmin ? 'font-semibold uppercase' : ''"
+
+                        wire:model="password"
+                        autocomplete="current-password"
+
+                        class="w-full h-11 px-3 text-lg rounded-lg border border-carbon/20 focus:border-naranja-500 focus:ring-1 focus:ring-naranja-500 outline-none transition">
+
+                    <p wire:show="$errors.has('password')"
+                    wire:text="$errors.first('password')"
+                    wire:cloak
+                    class="text-sm text-red-600"></p>
                 </div>
 
                 <button type="submit"
